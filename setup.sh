@@ -133,24 +133,6 @@ check_thinlinc_paths()
     done
 }
 
-autogen_links()
-{
-    (( EUID == 0 )) || abort_message "Run -A with sudo"
-    [[ -x "$HELPER_PATH" ]] || abort_message "Helper is not installed at $HELPER_PATH"
-    local link
-    check_thinlinc_paths
-
-    for link in "${MOUNT_EXEC_PATH}/${MOUNT_COMMAND}" "${UMOUNT_EXEC_PATH}/${UMOUNT_COMMAND}"; do
-        if [[ -L "$link" ]] && [[ "$(readlink -- "$link")" == "$HELPER_PATH" ]]; then
-            continue
-        fi
-        if [[ ! -L "$link" && -f "$link" ]]; then
-            mv -T -- "$link" "$link.bck"
-        fi
-        ln -sfnT -- "$HELPER_PATH" "$link"
-    done
-}
-
 setup()
 {
     local command fuse_cflags
