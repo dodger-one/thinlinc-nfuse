@@ -7,6 +7,9 @@
 # BASE_DIR="$(dirname "$(readlink -f "$0")")"
 # SCRIPT_BASE_NAME="$(basename "$(readlink -f "$0")")"
 
+set -Ee
+trap 'status=$?; printf "Error on line %s (exit %s)\n" "$LINENO" "$EXITCODE" >&2; exit "99"' ERR
+
 ########################################################################
 #/INIT
 ########################################################################
