@@ -4,7 +4,7 @@
 # INIT
 ########################################################################
 
-# BASE_DIR="$(dirname "$(readlink -f "$0")")"
+BASE_DIR="$(dirname "$(readlink -f "$0")")"
 # SCRIPT_BASE_NAME="$(basename "$(readlink -f "$0")")"
 
 set -Ee
@@ -71,7 +71,8 @@ EXITCODE=0
 
 PREFIX=/usr/local
 LIB_DIR="${PREFIX}/lib"
-HELPER_PATH="${PREFIX}/libexec/thinlic-nfuse.sh"
+HELPER_SCRIPT="thinlic-nfuse.sh"
+HELPER_PATH="${PREFIX}/libexec/${HELPER_SCRIPT}"
 LOADER=/lib64/ld-linux-x86-64.so.2
 MOUNT_EXEC_PATH=/opt/thinlinc/libexec
 MOUNT_COMMAND=tl-mount-personal
@@ -136,7 +137,7 @@ check_thinlinc_paths()
     done
 }
 
-setup()
+setup_nfuse()
 {
     local command fuse_cflags
     for command in git make cc autoreconf automake libtoolize pkg-config xsltproc fusermount sudo; do
@@ -149,7 +150,7 @@ setup()
     BUILD_DIR=$(mktemp -d)
     trap 'rm -rf -- "$BUILD_DIR"' EXIT
 
-    printf 'Building libnfs\n'
+    debug_me 'Building libnfs'
     git clone --single-branch --branch master https://github.com/sahlberg/libnfs.git "$BUILD_DIR/libnfs"
     (
         cd "$BUILD_DIR/libnfs" || abort_message "Unable to jump to BUILD_DIR"
@@ -162,7 +163,7 @@ setup()
         sudo make install
     )
 
-    printf 'Building fuse-nfs\n'
+    debug_me 'Building fuse-nfs'
     git clone --single-branch --branch master https://github.com/sahlberg/fuse-nfs.git "$BUILD_DIR/fuse-nfs"
     (
         cd "$BUILD_DIR/fuse-nfs" || abort_message "Unable to jump to BUILD_DIR"
@@ -175,7 +176,7 @@ setup()
         sudo make install
     )
 
-    sudo install -D -o root -g root -m 0755 "$(readlink -f -- "$0")" "$HELPER_PATH"
+    sudo install -D -o root -g root -m 0755 "${BASE_DIR}/${HELPER_SCRIPT}" "$HELPER_PATH"
     if sudo "$HELPER_PATH" -A ; then
         ok_message "Installed ${HELPER_PATH}. Log out of ThinLinc fully, then log back in to mount client drives."
     else
@@ -195,4 +196,4 @@ setup()
 #
 ########################################################################
 
-setup
+setup_nfuse
