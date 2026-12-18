@@ -156,7 +156,7 @@ setup()
         git merge-base --is-ancestor "$LIBNFS_PATCH" HEAD ||
             abort_message "The libnfs checkout does not contain PR #648"
         ./bootstrap
-        ./configure --prefix="$PREFIX" --libdir="$LIB_DIR"
+        ./configure --prefix="$PREFIX" --libdir="$LIB_DIR" --without-libkrb5
         make
         warning_message "Installing libnfs, sudo access needed"
         sudo make install
