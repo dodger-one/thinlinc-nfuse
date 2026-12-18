@@ -1,5 +1,71 @@
 #!/bin/bash
 
+########################################################################
+# INIT
+########################################################################
+
+# BASE_DIR="$(dirname "$(readlink -f "$0")")"
+# SCRIPT_BASE_NAME="$(basename "$(readlink -f "$0")")"
+
+########################################################################
+#/INIT
+########################################################################
+
+########################################################################
+#
+# CONSTANTS
+#
+########################################################################
+
+# colors
+ESC=$(printf "\e")
+
+BOLD="${ESC}[1m"
+GREEN="${ESC}[32m"
+LIGHTGREEN="${BOLD}${GREEN}"
+RED="${ESC}[31m"
+LIGHTRED="${BOLD}${RED}"
+BLUE="${ESC}[34m"
+LIGHTBLUE="${BOLD}${BLUE}"
+YELLOW="${ESC}[33m"
+LIGHTYELLOW="${BOLD}${YELLOW}"
+# PURPLE="${ESC}[35m"
+#WHITE="\033[0;37m"
+RESET="\033[0;00m"
+# PEACH="${ESC}[48;5;209m"
+# BACKGROUND_RED='\033[0;41m'
+
+# DATE_MINUTE="$(date +%M)"
+# DATE_DAY="$(date +%d)"
+# DATE_HOUR="$(date +%H)"
+# DATE_MONTH="$(date +%m)"
+# DATE_YEAR="$(date +%Y)"
+# DATE_SECOND="$(date +%S)"
+# NOW="${DATE_YEAR}${DATE_MONTH}${DATE_DAY}${DATE_HOUR}${DATE_MINUTE}${DATE_SECOND}"
+
+# set to 0 to output messages without colors
+# NOCOLOR=0
+
+# set to 0 for debugging
+DEBUG=0
+#DEBUG=1
+
+EXITCODE=0
+
+########################################################################
+#
+# / CONSTANTS
+#
+########################################################################
+
+
+
+########################################################################
+#
+# VARIABLES
+#
+########################################################################
+
 PREFIX=/usr/local
 LIB_DIR="${PREFIX}/lib"
 HELPER_PATH="${PREFIX}/libexec/thinlic-nfuse.sh"
@@ -10,10 +76,47 @@ UMOUNT_EXEC_PATH=/opt/thinlinc/bin
 UMOUNT_COMMAND=tl-umount-localdrives
 LIBNFS_PATCH=1cba84b5d55c9fa0359065076bceb34ee0050e83
 
+########################################################################
+#
+# / VARIABLES
+#
+########################################################################
+
+########################################################################
+#
+# FUNCTIONS
+#
+########################################################################
+
+printmsg()
+{
+    if [[ "${DEBUG}" && ${DEBUG} -eq 0 ]] ; then
+        echo -e "$*"
+    fi
+}
+
 abort_message()
 {
-    printf 'Error: %s\n' "$*" >&2
-    exit 1
+    local ABORTCODE=1
+    [[ ${EXITCODE} -ne 0 ]] && ABORTCODE=${EXITCODE}
+    printmsg "${LIGHTRED}ERROR${RESET}: $*"
+    exit "${ABORTCODE}"
+}
+
+# debug_me uses variable ${DEBUG}
+debug_me()
+{
+    printmsg "${LIGHTBLUE}[DEBUG]${RESET}: $*"
+}
+
+ok_message()
+{
+    printmsg "${LIGHTGREEN}[OK]${RESET}: $*"
+}
+
+warning_message()
+{
+    printmsg "${LIGHTYELLOW}[WARNING]${RESET}: $*"
 }
 
 check_thinlinc_paths()
@@ -64,83 +167,47 @@ setup()
     printf 'Building libnfs\n'
     git clone --single-branch --branch master https://github.com/sahlberg/libnfs.git "$BUILD_DIR/libnfs"
     (
-        cd "$BUILD_DIR/libnfs"
+        cd "$BUILD_DIR/libnfs" || abort_message "Unable to jump to BUILD_DIR"
         git merge-base --is-ancestor "$LIBNFS_PATCH" HEAD ||
             abort_message "The libnfs checkout does not contain PR #648"
         ./bootstrap
         ./configure --prefix="$PREFIX" --libdir="$LIB_DIR"
         make
+        warning_message "Installing libnfs, sudo access needed"
         sudo make install
     )
 
     printf 'Building fuse-nfs\n'
     git clone --single-branch --branch master https://github.com/sahlberg/fuse-nfs.git "$BUILD_DIR/fuse-nfs"
     (
-        cd "$BUILD_DIR/fuse-nfs"
+        cd "$BUILD_DIR/fuse-nfs" || abort_message "Unable to jump to BUILD_DIR"
         ./setup.sh
         CPPFLAGS="-I${PREFIX}/include ${fuse_cflags}${CPPFLAGS:+ $CPPFLAGS}" \
             LDFLAGS="-L${LIB_DIR} -Wl,-rpath,${LIB_DIR}${LDFLAGS:+ $LDFLAGS}" \
             ./configure --prefix="$PREFIX"
         make
+        warning_message "Installing fuse-nfs, sudo access needed"
         sudo make install
     )
 
     sudo install -D -o root -g root -m 0755 "$(readlink -f -- "$0")" "$HELPER_PATH"
-    sudo "$HELPER_PATH" -A
-    printf 'Installed %s. Log out of ThinLinc fully, then log back in to mount client drives.\n' "$HELPER_PATH"
-}
-
-tl-mount-personal()
-{
-    local option connection_string local_mountpoint otp_point fuse_mount_source override_opts
-
-    while getopts 'o:Dv' option; do
-        case "$option" in
-            o|D|v) ;;
-            *) return 2 ;;
-        esac
-    done
-    shift "$((OPTIND - 1))"
-    if (( $# != 2 )); then
-        printf 'Usage: %s [-o NFS_OPTS] SERVER_PATH LOCAL_PATH\n' "$0" >&2
-        return 2
+    if sudo "$HELPER_PATH" -A ; then
+        ok_message "Installed ${HELPER_PATH}. Log out of ThinLinc fully, then log back in to mount client drives."
+    else
+        abort_message "Unable to install ${HELPER_PATH}"
     fi
-
-    connection_string=$1
-    local_mountpoint=$2
-    otp_point="${connection_string##*@}"
-    otp_point="${otp_point//\'/}"
-    fuse_mount_source="nfs://127.0.0.1/@${otp_point}"
-    override_opts='version=3&nfsport=5004&mountport=5004&rawmountpath=1&debug=9'
-
-    "$LOADER" --library-path "$LIB_DIR" "${PREFIX}/bin/fuse-nfs" \
-        -n "${fuse_mount_source}?${override_opts}" -m "$local_mountpoint"
 }
 
-tl-umount-localdrives()
-{
-    local local_mountpoint
-    local -a mount_points
-    mapfile -t mount_points < <(grep -E '^nfs.*@otp:.*fuse-nfs' /proc/mounts | awk '{print $2}')
-    for local_mountpoint in "${mount_points[@]}"; do
-        fusermount -uz "$local_mountpoint"
-    done
-}
+########################################################################
+#
+# / FUNCTIONS
+#
+########################################################################
 
-case "${0##*/}" in
-    "$MOUNT_COMMAND") tl-mount-personal "$@" ;;
-    "$UMOUNT_COMMAND") tl-umount-localdrives ;;
-    *)
-        set -e
-        case "$#:${1-}" in
-            0:) setup ;;
-            1:-A) autogen_links ;;
-            1:-h|1:--help)
-                printf 'Usage: %s [-A]\n' "$0"
-                printf 'Without options, build and install libnfs and fuse-nfs, then install the ThinLinc helpers.\n'
-            printf 'Use sudo with -A to link the installed helper at %s.\n' "$HELPER_PATH"
-                ;;
-            *) abort_message "Use $0 --help for usage" ;;
-        esac
-        ;;
-esac
+########################################################################
+#
+# MAIN
+#
+########################################################################
+
+setup
