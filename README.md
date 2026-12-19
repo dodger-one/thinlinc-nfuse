@@ -1,6 +1,6 @@
-# thinlic-nfuse
+# thinlinc-nfuse
 
-`thinlic-nfuse` replaces the ThinLinc server's local-drive mount and unmount
+`thinlinc-nfuse` replaces the ThinLinc server's local-drive mount and unmount
 helpers with a Bash wrapper around `fuse-nfs`. It uses ThinLinc's existing SSH
 forwarding and one-time password (OTP) to mount client drives through FUSE. This
 lets local-drive redirection work in an unprivileged LXC container where the
@@ -47,7 +47,7 @@ The script checks that upstream libnfs `master` includes PR #648, builds and
 installs it under `/usr/local`, and then builds
 [sahlberg/fuse-nfs](https://github.com/sahlberg/fuse-nfs) against that library.
 It installs `fuse-nfs` in `/usr/local/bin` and copies its embedded ThinLinc
-helper to `/usr/local/libexec/thinlic-nfuse.sh`. The two ThinLinc symlinks point
+helper to `/usr/local/libexec/thinlinc-nfuse.sh`. The two ThinLinc symlinks point
 directly to that helper, so the helper directory can stay outside `PATH`.
 The build runs as your user. The script uses `sudo` for `make install`, copying
 the helper, and installing the symlinks.
@@ -55,7 +55,7 @@ the helper, and installing the symlinks.
 To recreate the symlinks without rebuilding either project:
 
 ```sh
-sudo /usr/local/libexec/thinlic-nfuse.sh -A
+sudo /usr/local/libexec/thinlinc-nfuse.sh -A
 ```
 
 The setup installer preserves the original regular files as `.bck` backups.
@@ -69,8 +69,8 @@ The first command puts the helper in a permanent, root-owned location. The
 second command creates the symlinks.
 
 ```sh
-sudo install -o root -g root -m 0755 thinlic-nfuse.sh /usr/local/sbin/thinlic-nfuse.sh
-sudo /usr/local/sbin/thinlic-nfuse.sh -A
+sudo install -o root -g root -m 0755 thinlinc-nfuse.sh /usr/local/sbin/thinlinc-nfuse.sh
+sudo /usr/local/sbin/thinlinc-nfuse.sh -A
 ```
 
 Both installation methods replace the same ThinLinc entry points.

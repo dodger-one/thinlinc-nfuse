@@ -63,7 +63,7 @@ EXITCODE=0
 #
 ########################################################################
 
-# LOG_DIR="/tmp/thinlic-nfuse-logs"
+# LOG_DIR="/tmp/thinlinc-nfuse-logs"
 # LOG_NAME="${SCRIPT_BASE_NAME}_script_"
 # SCRIPTLOG="${LOG_DIR}/${LOG_NAME}${NOW}.log"
 # SCRIPTLOGERR="${LOG_DIR}/${LOG_NAME}${NOW}.err"
@@ -78,7 +78,7 @@ MOUNT_FUSE="${MOUNT_FUSE:-/usr/local/sbin/fuse-nfs}"
 FUSERMOUNT="$(command -v fusermount)"
 
 ACCEPTED_COMMANDS=(
-    "thinlic-nfuse.sh"
+    "thinlinc-nfuse.sh"
     "thinlinc-fuse.sh"
     "tl-mount-personal"
     "tl-umount-localdrives"
@@ -226,7 +226,7 @@ tl-umount-localdrives()
 COMMAND_ACTION="$(basename "$0")"
 
 case ${COMMAND_ACTION} in
-    "thinlic-nfuse.sh"|"thinlinc-fuse.sh"|"tl-mount-personal" )
+    "thinlinc-nfuse.sh"|"thinlinc-fuse.sh"|"tl-mount-personal" )
         debug_me "Standard workflow"
         ;;
     "tl-umount-localdrives" )

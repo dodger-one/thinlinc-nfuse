@@ -71,7 +71,7 @@ EXITCODE=0
 
 PREFIX=/usr/local
 LIB_DIR="${PREFIX}/lib"
-HELPER_SCRIPT="thinlic-nfuse.sh"
+HELPER_SCRIPT="thinlinc-nfuse.sh"
 HELPER_PATH="${PREFIX}/libexec/${HELPER_SCRIPT}"
 LOADER=/lib64/ld-linux-x86-64.so.2
 MOUNT_EXEC_PATH=/opt/thinlinc/libexec
